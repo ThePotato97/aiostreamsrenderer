@@ -8,6 +8,7 @@ use crate::pictures::{Blur, Pictures, flat_id, key_of, premultiplied};
 use crate::programs::Programs;
 use crate::recorder::{Patch, Recording};
 use crate::tint::Tint;
+use crate::wash::{WASH, Washing};
 use crate::{atlas, ramps};
 use glow::HasContext;
 use std::collections::HashMap;
@@ -119,6 +120,7 @@ pub struct Painter {
     blank: glow::Texture,
     pictures: HashMap<u64, Held>,
     blurring: Blurring,
+    washing: Washing,
     behind: Offscreen,
     cuts: Offscreen,
     flats: Offscreen,
@@ -185,6 +187,7 @@ impl Painter {
                 blank,
                 pictures: HashMap::new(),
                 blurring: Blurring::new(&gl, folder.as_deref())?,
+                washing: Washing::new(&gl, folder.as_deref())?,
                 behind: Offscreen::default(),
                 cuts: Offscreen::default(),
                 flats: Offscreen::default(),
@@ -372,6 +375,7 @@ impl Painter {
             }
             let decoded;
             let own;
+            let mut is_wash = false;
             let (width, height, rgba, is_opaque) = match key_of(picture.data.data()) {
                 Some(key) => {
                     let Some(pixels) = pictures.take(key, picture.drawn, picture.blur) else {
@@ -379,6 +383,7 @@ impl Painter {
                         continue;
                     };
                     decoded = pixels;
+                    is_wash = decoded.wash;
                     (
                         decoded.width,
                         decoded.height,
@@ -392,17 +397,30 @@ impl Painter {
                 }
             };
             unsafe {
-                let Ok(texture) = texture(&self.gl, Texels::Rgba, width, height) else {
-                    continue;
+                let (texture, width) = if is_wash {
+                    let Some(texture) = self.washing.draw(&self.gl, rgba) else {
+                        continue;
+                    };
+                    (texture, WASH.0)
+                } else {
+                    let Ok(texture) = texture(&self.gl, Texels::Rgba, width, height) else {
+                        continue;
+                    };
+                    fill(&self.gl, 0, width, height, Texels::Rgba, rgba);
+                    (texture, width)
                 };
-                fill(&self.gl, 0, width, height, Texels::Rgba, rgba);
                 uploaded += rgba.len();
+                let bytes = if is_wash {
+                    (WASH.0 * WASH.1 * 4) as usize
+                } else {
+                    rgba.len()
+                };
                 let held = Held {
                     texture,
                     width,
                     blur: picture.blur,
                     is_opaque,
-                    bytes: rgba.len(),
+                    bytes,
                     used: self.frames,
                     is_surface: false,
                 };

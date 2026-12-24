@@ -19,6 +19,7 @@ mod sockets;
 mod subtitles;
 mod threads;
 mod trace;
+mod wash;
 
 pub use document::{Phase, Pointer, Preferences, Shape};
 pub use fields::{Area, Edit, Field, Other};

@@ -134,6 +134,9 @@ pub const ALL: &[(&str, Handler)] = &[
     ("readBitmap", read_bitmap),
     ("closeBitmap", |p, c| drop(p.bitmaps.remove(&c.node(0)))),
     ("showCanvas", show_canvas),
+    ("washBitmap", wash_bitmap),
+    ("showWash", show_wash),
+    ("closeWash", |p, c| drop(p.washes.remove(&c.node(0)))),
     ("encodePicture", encode_picture),
     ("connect", |p, c| {
         p.sockets.connect(c.node(0), c.text(1).into())
@@ -432,6 +435,27 @@ fn read_bitmap(page: &mut Page, call: &Call) {
         std::array::from_fn(|i| call.number(i as c_int + 1).max(0.0).round() as u32);
     let part = image::imageops::crop_imm(bitmap, x, y, width.max(1), height.max(1));
     call.give_bytes(&image::imageops::thumbnail(&*part, to_width, to_height));
+}
+
+/// The AIOStreams art wash of a bitmap: its grid for `showWash`, then its tint and panel colours, a line each.
+fn wash_bitmap(page: &mut Page, call: &Call) {
+    let Some(bitmap) = page.bitmaps.get(&call.node(0)) else {
+        return;
+    };
+    let wash = crate::wash::wash(&crate::wash::grid_of(bitmap));
+    page.washes.insert(call.node(1), wash.grid);
+    call.give_text(&format!("{}\n{}", wash.tint, wash.panel));
+}
+
+/// Shows a wash that `washBitmap` made on a canvas, which then draws nothing else.
+fn show_wash(page: &mut Page, call: &Call) {
+    let node = call.node(0);
+    let Some(grid) = page.washes.get(&call.node(1)) else {
+        return;
+    };
+    let name = page.pictures.take_wash(node, grid.clone());
+    page.document.set_attribute(node, "src", Some(&name));
+    call.give_text(&name);
 }
 
 fn show_canvas(page: &mut Page, call: &Call) {

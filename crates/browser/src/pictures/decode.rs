@@ -51,6 +51,7 @@ pub fn decode(
         height: rgba.height(),
         rgba: rgba.into_raw(),
         opaque,
+        wash: false,
     })
 }
 

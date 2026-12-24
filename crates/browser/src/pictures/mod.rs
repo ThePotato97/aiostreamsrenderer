@@ -32,6 +32,8 @@ enum Source {
     File,
     /// What the page drew on a canvas, which can't be read again.
     Drawn(Arc<Vec<u8>>),
+    /// An art wash's grid, which the GPU draws out to the wash.
+    Wash(Arc<Vec<u8>>),
     /// What the display draws on a canvas itself.
     #[cfg(feature = "libass")]
     Surface,
@@ -229,6 +231,12 @@ impl Pictures {
             .0
     }
 
+    /// Names a canvas that shows the wash of `grid`.
+    pub fn take_wash(&self, node: u32, grid: Vec<u8>) -> String {
+        self.name_canvas(node, paint::WASH, Source::Wash(Arc::new(grid)))
+            .0
+    }
+
     /// Names a canvas that the display draws on, with the key it knows the picture by.
     #[cfg(feature = "libass")]
     pub fn take_surface(&self, node: u32, size: (u32, u32)) -> (String, u64) {
@@ -329,6 +337,16 @@ impl paint::Pictures for Pictures {
                 height: entry.size.1,
                 rgba: rgba.to_vec(),
                 opaque: is_opaque,
+                wash: false,
+            });
+        }
+        if let Source::Wash(grid) = &entry.source {
+            return Some(Pixels {
+                width: paint::WASH_GRID_TEXELS.0,
+                height: paint::WASH_GRID_TEXELS.1,
+                rgba: grid.to_vec(),
+                opaque: true,
+                wash: true,
             });
         }
         let look = blur.key();
