@@ -211,10 +211,10 @@ fn to_window(doc: &BaseDocument, from: NodeId, anchor: &Node) -> Affine {
     let mut to_page = Affine::IDENTITY;
     while let Some(node) = at.and_then(|id| tree.get(id)) {
         let place = node.placement();
-        let [a, b, c, d, x, y] = node
-            .transform()
-            .as_deref()
-            .copied()
+        let style_transform = || node.transform().as_deref().copied();
+        let [a, b, c, d, x, y] = doc
+            .moved_transform(node.id)
+            .or_else(style_transform)
             .unwrap_or_default()
             .as_coeffs();
         let transform = Affine::new([a, b, c, d, x / scale, y / scale]);

@@ -417,11 +417,20 @@ impl Document {
     }
 
     fn play(&mut self, id: NodeId) {
-        let mut doc = self.doc.mutate();
-        for track in self.tracks.get(&id).into_iter().flatten() {
-            doc.set_style_property(id, &track.property, track.css_at(self.now));
+        // A motion is painted without its style, which catches up when it ends.
+        if self.doc.motions().contains_key(&id) {
+            return;
         }
-        self.is_current = false;
+        let mut doc = self.doc.mutate();
+        let mut is_changed = false;
+        for track in self.tracks.get_mut(&id).into_iter().flatten() {
+            if let Some((property, css)) = track.css_to_set(self.now) {
+                doc.set_style_property(id, property, css);
+                is_changed = true;
+            }
+        }
+        drop(doc);
+        self.is_current &= !is_changed;
     }
 
     /// Lets what scripts read next have moved on, as it has on the screen, but by the same time until this
@@ -478,6 +487,7 @@ impl Document {
         let late = at - self.painted;
         self.ahead = at - self.elapsed();
         self.last_begun = at;
+        self.doc.set_shown_until((at + SAME) / 1e3);
         // Only what began with it: what an earlier one was shown at can be past when this one was painted.
         let with_frame = self.painted - SAME..=self.painted + SAME;
         motion::begin(&self.doc, with_frame.clone(), at);
@@ -508,8 +518,14 @@ impl Document {
         self.settle();
         motion::begin(&self.doc, self.last_begun + SAME..=f64::INFINITY, self.now);
         (self.painted, self.last_begun) = (self.now, self.now);
+        self.doc.set_shown_until((self.last_begun + SAME) / 1e3);
         let (motions, has_others) = motion::motions(&self.doc, &self.tracks);
         if self.doc.set_motions(motions) {
+            // Those that stopped being motions take up where their tracks are now.
+            let ids: Vec<NodeId> = self.tracks.keys().copied().collect();
+            for id in ids {
+                self.play(id);
+            }
             self.doc.resolve_at_frame_time();
         }
         self.doc.set_has_active_animations(has_others);

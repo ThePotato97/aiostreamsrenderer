@@ -23,6 +23,8 @@ pub struct Track {
     css: Vec<String>,
     values: Vec<AnimationValue>,
     pub span: Span,
+    /// Which of its values was last set on the element's style.
+    set: Option<usize>,
 }
 
 /// In milliseconds.
@@ -50,6 +52,7 @@ impl Track {
             values: values.collect::<Option<_>>()?,
             css,
             span,
+            set: None,
         })
     }
 
@@ -67,8 +70,11 @@ impl Track {
         ((at * last as f64).round() as usize).min(last)
     }
 
-    pub fn css_at(&self, now: f64) -> &str {
-        &self.css[self.index(now)]
+    /// The property and what to set it to at `now`, unless the element's style has that already.
+    pub fn css_to_set(&mut self, now: f64) -> Option<(&str, &str)> {
+        let index = self.index(now);
+        (self.set.replace(index) != Some(index))
+            .then(|| (self.property.as_str(), self.css[index].as_str()))
     }
 }
 
