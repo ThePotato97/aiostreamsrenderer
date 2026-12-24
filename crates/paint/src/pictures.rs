@@ -6,6 +6,8 @@ pub struct Pixels {
     pub height: u32,
     pub rgba: Vec<u8>,
     pub opaque: bool,
+    /// An art wash's grid, as [`wash`](crate::wash) reads it, which the GPU draws out to the wash.
+    pub wash: bool,
 }
 
 impl Pixels {
@@ -15,6 +17,7 @@ impl Pixels {
             height,
             rgba: vec![0; width as usize * height as usize * 4],
             opaque: false,
+            wash: false,
         }
     }
 }

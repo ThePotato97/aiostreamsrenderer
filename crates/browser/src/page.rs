@@ -50,6 +50,8 @@ pub struct Page {
     pub saved: Sender<Job>,
     /// Decoded pictures the page reads, by its numbers for them.
     pub bitmaps: HashMap<u32, RgbaImage>,
+    /// Art washes' grids, by the number the page gave each.
+    pub washes: HashMap<u32, Vec<u8>>,
     /// Scripts waiting to be run, by the page's numbers for them.
     pub scripts: VecDeque<(u32, String)>,
     pub handle: Handle,
@@ -226,6 +228,7 @@ pub fn run(setup: Setup, from: Receiver<Message>, handle: Handle) {
             sockets: Sockets::new(move |id, what| tell_of_socket(&news, id, what)),
             saved: saved::start(setup.data.join("saved.db")),
             bitmaps: HashMap::new(),
+            washes: HashMap::new(),
             scripts: VecDeque::new(),
             storage: setup.data.join(STORAGE),
             began,

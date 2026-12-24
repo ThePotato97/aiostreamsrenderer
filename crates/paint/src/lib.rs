@@ -26,8 +26,10 @@ mod stand_ins;
 #[cfg(feature = "subtitles")]
 mod subtitles;
 mod tint;
+mod wash;
 
 pub use painter::{Fetched, FrameStats, Hole, Painter};
 pub use pictures::{Blur, Pictures, Pixels};
 pub use recorder::{Recorder, Recording};
 pub use scene::Scene;
+pub use wash::{GRID as WASH_GRID, GRID_TEXELS as WASH_GRID_TEXELS, WASH};

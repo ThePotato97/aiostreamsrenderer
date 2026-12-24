@@ -254,10 +254,55 @@ export class LibassContext {
   }
 }
 
-const contexts = new WeakMap<HTMLCanvasElement, CanvasRenderingContext2D | LibassContext>();
+/** An AIOStreams art wash the host keeps, as `ArtWashContext.make` gives it. */
+export class ArtWash {
+  constructor(
+    public id: number,
+    readonly tint: string,
+    readonly panel: string
+  ) {}
+  close() {
+    if (this.id) host.closeWash(this.id);
+    this.id = 0;
+  }
+}
+
+let lastWash = 0;
+
+/**
+ * The AIOStreams app's art wash (its `lib/artwork/wash.ts`): its grid made here, then drawn out on the GPU, so
+ * the page does no pixel work. A canvas with this context shows a wash and nothing else.
+ */
+export class ArtWashContext {
+  #shown: ArtWash | null = null;
+  constructor(readonly canvas: HTMLCanvasElement) {
+    canvas.onCopy = () => this.#show();
+  }
+  /** The wash of a bitmap of the art, which it reads as the app reads it into its grid. */
+  make(bitmap: ImageBitmap): ArtWash | null {
+    if (!bitmap.id) return null;
+    const id = ++lastWash;
+    const colours = host.washBitmap(bitmap.id, id);
+    if (!colours) return null;
+    const [tint, panel] = colours.split('\n');
+    return new ArtWash(id, tint, panel);
+  }
+  show(wash: ArtWash) {
+    this.#shown = wash;
+    this.#show();
+  }
+  #show() {
+    const { number } = this.canvas;
+    if (!number || !this.#shown?.id) return;
+    this.canvas.picture = host.showWash(number, this.#shown.id) ?? '';
+    wake();
+  }
+}
+
+const contexts = new WeakMap<HTMLCanvasElement, CanvasRenderingContext2D | LibassContext | ArtWashContext>();
 Object.assign(HTMLCanvasElement.prototype, {
   getContext(this: HTMLCanvasElement, kind: string) {
-    const make = kind === '2d' ? CanvasRenderingContext2D : kind === 'libass' && host.assOpen ? LibassContext : null;
+    const make = kind === '2d' ? CanvasRenderingContext2D : kind === 'libass' && host.assOpen ? LibassContext : kind === 'aiostreams-wash' ? ArtWashContext : null;
     if (!make) return null;
     const context = contexts.get(this) ?? new make(this);
     if (!(context instanceof make)) return null;

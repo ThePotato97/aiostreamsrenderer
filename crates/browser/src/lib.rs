@@ -19,6 +19,7 @@ mod sockets;
 mod subtitles;
 mod threads;
 mod trace;
+mod wash;
 
 use document::Pace;
 pub use document::{Phase, Pointer, Preferences, Shape};

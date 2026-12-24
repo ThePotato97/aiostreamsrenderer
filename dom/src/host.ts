@@ -66,6 +66,11 @@ interface Host {
   readBitmap(id: number, x: number, y: number, width: number, height: number, toWidth: number, toHeight: number): Uint8Array | undefined;
   closeBitmap(id: number): void;
   showCanvas(node: number, width: number, height: number, rgba: Uint8ClampedArray): string;
+  /** Makes the AIOStreams art wash of a bitmap, kept by `wash`; its tint and panel colours, a line each. */
+  washBitmap(bitmap: number, wash: number): string | undefined;
+  /** Shows a wash on a canvas; the picture it shows. */
+  showWash(node: number, wash: number): string | undefined;
+  closeWash(wash: number): void;
   /** As a PNG. */
   encodePicture(width: number, height: number, rgba: Uint8ClampedArray): Uint8Array;
   /** Starts libass for a canvas, or gives it another size; the picture it shows, unless libass can't start. Only in hosts with libass, as are the other `ass` calls. */
