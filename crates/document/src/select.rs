@@ -34,7 +34,7 @@ impl Document {
     }
 
     pub fn at_point(&mut self, x: f32, y: f32) -> Option<u32> {
-        self.settle();
+        self.settle_motions();
         self.number(self.doc.element_from_point(x, y))
     }
 }

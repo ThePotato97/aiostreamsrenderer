@@ -25,7 +25,7 @@ impl Phase {
 impl Document {
     /// A mouse or pen at a place in CSS pixels of the window.
     pub fn point(&mut self, phase: Phase, x: f32, y: f32) -> Option<u32> {
-        self.settle();
+        self.settle_motions();
         let scroll = self.doc.viewport_scroll();
         let (on_page_x, on_page_y) = (x + scroll.x as f32, y + scroll.y as f32);
         let changed = match phase {
@@ -45,7 +45,7 @@ impl Document {
 
     /// What a finger presses keeps `:hover` wherever the page moves it, until another is pressed.
     pub fn press_at(&mut self, x: f32, y: f32) {
-        self.settle();
+        self.settle_motions();
         let scroll = self.doc.viewport_scroll();
         let hovered = self
             .doc
